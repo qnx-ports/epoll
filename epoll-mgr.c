@@ -691,6 +691,9 @@ _epoll_io_close_ocb(resmgr_context_t *ctp, void *reserved, iofunc_ocb_t *ocb)
 		struct _epoll_interest_fd *interest_fd;
 		while ((interest_fd = TAILQ_FIRST(&attr->interest_list))) {
 			TAILQ_REMOVE(&attr->interest_list, interest_fd, interest_entry);
+			// armed_list is shared by every epoll fd in the process.
+			if (!TAILQ_ENTRY_EMPTY(interest_fd, armed_entry))
+				TAILQ_REMOVE(&attr->resmgr->armed_list, interest_fd, armed_entry);
 			free(interest_fd);
 		}
 		pulse_detach(attr->resmgr->dpp, attr->timeout_code, 0);
