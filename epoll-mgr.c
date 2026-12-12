@@ -725,6 +725,8 @@ _epoll_io_msg_epoll_ctl_add(resmgr_context_t *ctp, io_epoll_ctl *msg, iofunc_ocb
 	TAILQ_INSERT_TAIL(&attr->interest_list, interest_fd, interest_entry);
 
 	_epoll_interest_fd_pollarm(interest_fd);
+	// The fd may already be ready.
+	_epoll_send_notifications(attr);
 
 	return EOK;
 }
@@ -751,6 +753,7 @@ _epoll_io_msg_epoll_ctl_mod(resmgr_context_t *ctp, io_epoll_ctl *msg, iofunc_ocb
 	}
 
 	_epoll_interest_fd_pollarm(interest_fd);
+	_epoll_send_notifications(attr);
 
 	return EOK;
 }
