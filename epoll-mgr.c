@@ -691,6 +691,9 @@ _epoll_io_close_ocb(resmgr_context_t *ctp, void *reserved, iofunc_ocb_t *ocb)
 		struct _epoll_interest_fd *interest_fd;
 		while ((interest_fd = TAILQ_FIRST(&attr->interest_list))) {
 			TAILQ_REMOVE(&attr->interest_list, interest_fd, interest_entry);
+			// armed_list is shared by every epoll fd in the process.
+			if (!TAILQ_ENTRY_EMPTY(interest_fd, armed_entry))
+				TAILQ_REMOVE(&attr->resmgr->armed_list, interest_fd, armed_entry);
 			free(interest_fd);
 		}
 		pulse_detach(attr->resmgr->dpp, attr->timeout_code, 0);
@@ -725,6 +728,8 @@ _epoll_io_msg_epoll_ctl_add(resmgr_context_t *ctp, io_epoll_ctl *msg, iofunc_ocb
 	TAILQ_INSERT_TAIL(&attr->interest_list, interest_fd, interest_entry);
 
 	_epoll_interest_fd_pollarm(interest_fd);
+	// The fd may already be ready.
+	_epoll_send_notifications(attr);
 
 	return EOK;
 }
@@ -751,6 +756,7 @@ _epoll_io_msg_epoll_ctl_mod(resmgr_context_t *ctp, io_epoll_ctl *msg, iofunc_ocb
 	}
 
 	_epoll_interest_fd_pollarm(interest_fd);
+	_epoll_send_notifications(attr);
 
 	return EOK;
 }
